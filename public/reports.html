@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Reports</title>
+    <link rel="stylesheet" href="/globals.css">
+</head>
+
+<body>
+    <nav>
+        <div style="font-weight: bold; font-size: 1.25rem;">
+            <a href="/">Zakat Payment</a>
+        </div>
+        <div>
+            <a href="/donees.html">Donees</a>
+            <a href="/payments.html">Make Payment</a>
+            <a href="/reports.html">Reports</a>
+        </div>
+    </nav>
+    <main class="main-content">
+        <div class="glass-container">
+            <h1 class="page-title">Payment Reports</h1>
+
+            <div id="message" class="message" style="display: none;"></div>
+
+            <!-- Report Filter -->
+            <div style="margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--glass-border);">
+                <form id="reportForm" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label>Start Date</label>
+                        <input type="date" id="startDate" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label>End Date</label>
+                        <input type="date" id="endDate" required>
+                    </div>
+                    <button type="submit">Generate Report</button>
+                </form>
+            </div>
+
+            <div id="reportsContainer" style="display: none;">
+                <div
+                    style="margin-bottom: 2rem; padding: 1rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px;">
+                    <span style="font-size: 1.25rem;">
+                        <strong>Total Amount Collected in range: </strong> PKR <span id="totalSum"></span>
+                    </span>
+                </div>
+
+                <table class="data-grid">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Donee Name</th>
+                            <th>CNIC</th>
+                            <th>Amount Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody id="paymentsBody"></tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        const messageDiv = document.getElementById('message');
+        const reportForm = document.getElementById('reportForm');
+        const reportsContainer = document.getElementById('reportsContainer');
+        const paymentsBody = document.getElementById('paymentsBody');
+        const totalSum = document.getElementById('totalSum');
+
+        function showMessage(type, text) {
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = text;
+            messageDiv.style.display = 'block';
+        }
+
+        reportForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+
+            if (!start || !end) {
+                showMessage('error', 'Please select both start and end dates.');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/payments?start=${start}&end=${end}`);
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.error);
+
+                if (data.length > 0) {
+                    paymentsBody.innerHTML = '';
+                    let sum = 0;
+                    data.forEach(p => {
+                        const amt = parseFloat(p.amount_paid);
+                        sum += amt;
+                        paymentsBody.innerHTML += `<tr>
+                            <td>${new Date(p.payment_date).toLocaleDateString()}</td>
+                            <td>${p.donee_name}</td>
+                            <td>${p.cnic}</td>
+                            <td>PKR ${amt.toFixed(2)}</td>
+                        </tr>`;
+                    });
+
+                    totalSum.textContent = sum.toFixed(2);
+                    reportsContainer.style.display = 'block';
+                    showMessage('success', `Report generated successfully. Found ${data.length} records.`);
+                } else {
+                    reportsContainer.style.display = 'none';
+                    showMessage('success', 'No records found for the selected date range.');
+                }
+
+            } catch (err) {
+                showMessage('error', err.message);
+                reportsContainer.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>

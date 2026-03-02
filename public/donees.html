@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donee Registration</title>
+    <link rel="stylesheet" href="/globals.css">
+</head>
+
+<body>
+    <nav>
+        <div style="font-weight: bold; font-size: 1.25rem;">
+            <a href="/">Zakat Payment</a>
+        </div>
+        <div>
+            <a href="/donees.html">Donees</a>
+            <a href="/payments.html">Make Payment</a>
+            <a href="/reports.html">Reports</a>
+        </div>
+    </nav>
+    <main class="main-content">
+        <div class="glass-container">
+            <h1 class="page-title">Donee Registration</h1>
+
+            <div id="message" class="message" style="display: none;"></div>
+
+            <!-- Search Header -->
+            <div style="margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--glass-border);">
+                <form id="searchForm" style="display: flex; gap: 1rem; align-items: flex-end;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label>Search by CNIC or Family ID</label>
+                        <input type="text" id="searchQuery" placeholder="Enter CNIC or Family ID...">
+                    </div>
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+
+            <div id="familyListContainer" style="margin-bottom: 2rem; display: none;">
+                <h3>Family Members</h3>
+                <table class="data-grid">
+                    <thead>
+                        <tr>
+                            <th>CNIC</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="familyListBody"></tbody>
+                </table>
+            </div>
+
+            <div id="paymentHistoryContainer"
+                style="padding: 1rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px; margin-bottom: 1.5rem; display: none;">
+                <strong>Total Payment History: </strong> PKR <span id="paymentHistoryTotal"></span>
+            </div>
+
+            <form id="doneeForm">
+                <input type="hidden" id="doneeId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>CNIC (Required)</label>
+                        <input required type="text" id="cnic">
+                    </div>
+                    <div class="form-group">
+                        <label>Family ID</label>
+                        <input type="text" id="family_id">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Donee Name</label>
+                        <input required type="text" id="donee_name">
+                    </div>
+                    <div class="form-group">
+                        <label>Father Name</label>
+                        <input type="text" id="father_name">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Address (Optional)</label>
+                    <textarea rows="2" id="address"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="status">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Monthly Donation Amount (Required)</label>
+                        <input required type="number" step="0.01" id="amount">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="submit" id="submitBtn">Save New Record</button>
+                    <button type="button" class="secondary" id="clearBtn">Clear</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const messageDiv = document.getElementById('message');
+        const familyListContainer = document.getElementById('familyListContainer');
+        const familyListBody = document.getElementById('familyListBody');
+        const paymentHistoryContainer = document.getElementById('paymentHistoryContainer');
+        const paymentHistoryTotalSpan = document.getElementById('paymentHistoryTotal');
+
+        const doneeForm = document.getElementById('doneeForm');
+        const searchForm = document.getElementById('searchForm');
+
+        const inputs = {
+            id: document.getElementById('doneeId'),
+            searchQuery: document.getElementById('searchQuery'),
+            cnic: document.getElementById('cnic'),
+            family_id: document.getElementById('family_id'),
+            donee_name: document.getElementById('donee_name'),
+            father_name: document.getElementById('father_name'),
+            address: document.getElementById('address'),
+            status: document.getElementById('status'),
+            amount: document.getElementById('amount')
+        };
+
+        function showMessage(type, text) {
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = text;
+            messageDiv.style.display = 'block';
+        }
+
+        function hideMessage() {
+            messageDiv.style.display = 'none';
+        }
+
+        function resetForm(full = true) {
+            inputs.id.value = '';
+            inputs.cnic.value = '';
+            inputs.family_id.value = '';
+            inputs.donee_name.value = '';
+            inputs.father_name.value = '';
+            inputs.address.value = '';
+            inputs.status.value = 'Active';
+            inputs.amount.value = '';
+            document.getElementById('submitBtn').textContent = 'Save New Record';
+
+            if (full) {
+                inputs.searchQuery.value = '';
+                hideMessage();
+                familyListContainer.style.display = 'none';
+                paymentHistoryContainer.style.display = 'none';
+            }
+        }
+
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const sq = inputs.searchQuery.value;
+            if (!sq) return;
+            hideMessage();
+            familyListContainer.style.display = 'none';
+            paymentHistoryContainer.style.display = 'none';
+
+            try {
+                const res = await fetch(`/api/donees?q=${sq}`);
+                const result = await res.json();
+
+                if (result.type === 'cnic') {
+                    const d = result.data;
+                    inputs.id.value = d.id || '';
+                    inputs.cnic.value = d.cnic || '';
+                    inputs.family_id.value = d.family_id || '';
+                    inputs.donee_name.value = d.donee_name || '';
+                    inputs.father_name.value = d.father_name || '';
+                    inputs.address.value = d.address || '';
+                    inputs.status.value = d.status || 'Active';
+                    inputs.amount.value = d.amount || '';
+
+                    document.getElementById('submitBtn').textContent = 'Update Record';
+
+                    if (d.total_received !== null && d.total_received !== undefined) {
+                        paymentHistoryTotalSpan.textContent = d.total_received;
+                        paymentHistoryContainer.style.display = 'block';
+                    }
+                    showMessage('success', 'Donee record loaded for editing.');
+                } else if (result.type === 'family') {
+                    familyListBody.innerHTML = '';
+                    result.data.forEach(f => {
+                        familyListBody.innerHTML += `<tr>
+                            <td>${f.cnic}</td>
+                            <td>${f.donee_name}</td>
+                            <td>${f.status}</td>
+                            <td>${f.amount}</td>
+                        </tr>`;
+                    });
+                    familyListContainer.style.display = 'block';
+                    showMessage('success', `Found ${result.data.length} donee(s) associated with this Family ID.`);
+                    resetForm(false);
+                } else {
+                    showMessage('error', 'No records found. You can add a new donee.');
+                    resetForm(false);
+                    if (sq.length > 10) inputs.cnic.value = sq;
+                    else inputs.family_id.value = sq;
+                }
+            } catch (err) {
+                showMessage('error', 'Search failed.');
+            }
+        });
+
+        doneeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                id: inputs.id.value || null,
+                cnic: inputs.cnic.value,
+                family_id: inputs.family_id.value,
+                donee_name: inputs.donee_name.value,
+                father_name: inputs.father_name.value,
+                address: inputs.address.value,
+                status: inputs.status.value,
+                amount: inputs.amount.value
+            };
+
+            try {
+                const res = await fetch('/api/donees', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                showMessage('success', data.message);
+                if (!payload.id && data.id) {
+                    inputs.id.value = data.id;
+                    document.getElementById('submitBtn').textContent = 'Update Record';
+                }
+            } catch (err) {
+                showMessage('error', err.message);
+            }
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => resetForm(true));
+
+        // Keyboard Enter Forwarding
+        doneeForm.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                const form = e.target.form;
+                const index = Array.prototype.indexOf.call(form, e.target);
+                const nextEl = form.elements[index + 1];
+                if (nextEl) {
+                    nextEl.focus();
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

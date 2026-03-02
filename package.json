@@ -2,16 +2,14 @@
   "name": "zakat-payment",
   "version": "1.0.0",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
+    "start": "node --env-file=.env.local server.js",
+    "dev": "node --env-file=.env.local --watch server.js",
     "init-db": "node --env-file=.env.local scripts/init-db.js"
   },
   "dependencies": {
-    "next": "14.2.3",
-    "pg": "^8.11.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.11.5"
   }
 }
