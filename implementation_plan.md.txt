@@ -1,0 +1,86 @@
+# Zakat / Donation Payment Application Plan
+
+This plan details the architecture and features for the Zakat Distribution web application. The application will be a modern, responsive web application utilizing Next.js, React, and a PostgreSQL database to meet the requirements of storing information in tables and ensuring data persistence.
+
+## Technologies Used
+- **Frontend**: React (via Next.js App Router) with Vanilla CSS (beautiful glassmorphism UI, modern typography).
+- **Backend**: Next.js API Routes (Node.js).
+- **Database**: PostgreSQL (via `pg`).
+
+## Feature Breakdown
+
+### 1. Database Schema
+We will use a PostgreSQL database with two main tables:
+- **`donees`**: `id`, `family_id`, `cnic` (UNIQUE), `donee_name`, `father_name`, `address` (optional), `status`, `amount` (monthly amount).
+- **`payments`**: `id`, `donee_id` (Foreign Key), `amount_paid`, `payment_date`.
+
+### 2. Dashboard
+A visually appealing landing page providing quick navigation cards:
+- **Add New Donee**: Links to the Donee Registration form.
+- **Make Payment**: Links to the Payment form.
+- **View Reports**: Links to the date-range reporting page.
+
+### 3. Donee Registration Form (`/donees`)
+- Fields for Family ID, CNIC, Donee Name, Father Name, Address, Status, and Monthly Amount.
+- **Search capabilities**: Users can type a CNIC or Family ID. 
+  - If a CNIC exists, the form populates with the existing record for **editing**.
+  - If a Family ID is entered, it will display a list of all CNICs associated with that family.
+  - The UI will calculate and display the total payment history for the loaded donee.
+- Ensures no duplicate CNICs are created.
+
+### 4. Payments (`/payments`)
+- Users select a donee by entering their CNIC.
+- The system automatically retrieves the donee's "amount to pay" and populates the field. The user can **edit** this amount before saving.
+- The system validates that **no duplicate payment is made within the same month** for the specific donee.
+- Keyboard usability: the **Return (Enter) key** will advance focus to the next input field.
+- A data grid will display the history of payments sorted by date.
+
+### 5. Reports (`/reports`)
+- Users select a start date and an end date.
+- The system displays all payments made between the two dates and provides the **sum of all shown payments**.
+
+## Design Aesthetics
+The application will feature a premium aesthetic without relying on external UI libraries like Tailwind. We will use:
+- **Vanilla CSS** with CSS variables for a consistent theme.
+- **Glassmorphism** cards and smooth gradients for the background.
+- Clean typography and subtle micro-animations (hover effects, focus rings) to ensure the UI feels dynamic and alive.
+
+## Proposed Changes
+### Backend & Database
+#### [NEW] `lib/db.js`
+- Setup and initialize the PostgreSQL connection using the `pg` package.
+#### [NEW] `app/api/donees/route.js`
+- API for handling Donee CRUD operations and searches (by CNIC or Family ID).
+#### [NEW] `app/api/payments/route.js`
+- API for handling Payment creation, history, duplicate month validation, and date-range filtering.
+
+### Frontend Pages
+#### [NEW] `app/page.js`
+- Home dashboard interface.
+#### [NEW] `app/donees/page.js`
+- The Registration and Edit form for donees.
+#### [NEW] `app/payments/page.js`
+- The Payment processing form and grid.
+#### [NEW] `app/reports/page.js`
+- The Date-range report view.
+#### [NEW] `app/globals.css`
+- Global design system tokens and utility classes.
+
+## Verification Plan
+
+### Manual Verification
+1. Boot the development server with `npm run dev`.
+2. Open the browser at `http://localhost:3000`.
+3. **Donee Flow**:
+   - Register a new donee.
+   - Enter the same CNIC again and verify the form switches to "Edit" mode.
+   - Enter a Family ID and verify the UI shows related CNICs.
+4. **Payment Flow**:
+   - Enter the registered CNIC to load the donee.
+   - Verify the "amount to pay" is automatically populated and editable.
+   - Submit the payment and check the history grid.
+   - Try to submit another payment in the same month and verify it's blocked.
+   - Hit 'Enter' inside the payment input and verify focus moves correctly.
+5. **Reports Flow**:
+   - Navigate to `/reports`.
+   - Select a date range bridging today, and verify the payments appear with the correct total sum.
